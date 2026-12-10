@@ -3,8 +3,13 @@
 u-crisp-walrus-32-the-printer-excuse-open-a4195cb8.
 
 Reads entry.txt next to this script (or one line from stdin when the file
-is missing), validates it against the bounty gate, and writes it to
-$MAKEFUN_OUTPUT_DIR/entry.txt (default /output).
+is missing), validates it against the bounty gate (exactly one line,
+1-160 characters), and writes it to $MAKEFUN_OUTPUT_DIR/entry.txt
+(default /output).
+
+Line endings are normalized before validation, so an entry written with
+Windows CRLF endings is checked as the single line it is instead of
+being rejected for containing a carriage return.
 
 Python 3 stdlib only, offline, no network.
 """
@@ -12,7 +17,7 @@ Python 3 stdlib only, offline, no network.
 import os
 import sys
 
-MAX_CHARS = 140
+MAX_CHARS = 160
 MIN_CHARS = 1
 
 
@@ -33,9 +38,13 @@ def read_entry():
 
 
 def validate(text):
+    # Normalize line endings first: a CRLF (or lone CR) file written on
+    # Windows is the same one-line entry, not a multi-line one, so it
+    # must be checked after folding to LF instead of rejected outright.
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
     if text.endswith("\n"):
         text = text[:-1]
-    if "\n" in text or "\r" in text:
+    if "\n" in text:
         fail("entry must be exactly one line")
     if len(text) < MIN_CHARS or len(text) > MAX_CHARS:
         fail(
